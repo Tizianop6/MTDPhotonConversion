@@ -82,7 +82,7 @@ process.MessageLogger.cerr.FwkReport.reportEvery = 10
 # Global tag
 process.load('Configuration.StandardSequences.FrontierConditions_GlobalTag_cff')
 from Configuration.AlCa.GlobalTag import GlobalTag
-process.GlobalTag = GlobalTag(process.GlobalTag, 'auto:phase2_realistic_T33', '')
+process.GlobalTag = GlobalTag(process.GlobalTag, 'auto:phase2_realistic_T35', '')
 
 # import of standard configurations
 process.maxEvents = cms.untracked.PSet(
@@ -99,7 +99,11 @@ process.load("Geometry.MTDGeometryBuilder.mtdParameters_cfi")
 
 files = []
 
-if options.sample == 'lowPt':
+if options.inputFiles:
+    files = list(options.inputFiles)
+elif options.sample == 'lowPt_CMSSW20':
+    files = ["file:/eos/home-t/tipaulet/MTDTask/chiara/CMSSW_20_1_0_pre6/src/samples/DoubleGammaFlatPt0p1To10_Eta1p5_Run4D110_noPU/run_0/step3.root"]
+elif options.sample == 'lowPt':
     # 0.1-10 GeV SingleGammaFlat sample (self-produced)
     # files = [f"root://xrootd-cms.infn.it///store/user/npalmeri/MTDPhotonReco/crab_MTDPhotonReco/CRAB_UserFiles/SingleGammaFlatPt0p1To10_Run4D110_aging1000_noPU_MTDPhotonReco/250307_134457/0000/step3_{i}.root" for i in range(1, 11)]
     files = [f"file:/eos/home-n/npalmeri/ntuples/MTD/PhotonReco/crab_MTDPhotonReco/CRAB_UserFiles/SingleGammaFlatPt0p1To10_Run4D110_aging1000_noPU_MTDPhotonReco/250424_164835/0000/step3_{i}.root" for i in range(1, 11)]
@@ -108,7 +112,7 @@ elif options.sample == 'highPt':
     files = [f"root://xrootd-cms.infn.it///store/user/npalmeri/MTDPhotonReco/crab_MTDPhotonReco/CRAB_UserFiles/SingleGammaFlatPt8To150_Run4D110_aging1000_noPU_MTDPhotonReco/250307_142923/0000/step3_{i}.root" for i in range(1, 21)]
 else:
     # throw error
-    raise ValueError("Invalid sample name: either lowPt (0.1 - 10 GeV) or highPt (8 - 150 GeV)")
+    raise ValueError("Invalid sample name: lowPt_CMSSW20, lowPt (0.1 - 10 GeV) or highPt (8 - 150 GeV), or give inputFiles=...")
 
 secondary_files = []
 

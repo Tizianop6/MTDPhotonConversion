@@ -14,12 +14,15 @@
 <use   name="DataFormats/EcalDetId"/>
 <use   name="DataFormats/FTLDigi"/>
 <use   name="DataFormats/FTLRecHit"/>
+<use   name="DataFormats/TrackerRecHit2D"/>
 <use   name="DataFormats/GeometrySurface"/>
 <use   name="DataFormats/ForwardDetId"/>
 <use   name="MagneticField/Records"/>
 <use   name="Geometry/Records"/>
 <use   name="Geometry/HGCalGeometry"/>
 <use   name="Geometry/CaloGeometry"/>
+<use   name="Geometry/CommonTopologies"/>
+<use   name="Geometry/MTDGeometryBuilder"/>
 <use   name="TrackPropagation/SteppingHelixPropagator"/>
 <use   name="TrackingTools/KalmanUpdators"/>
 <use   name="TrackingTools/TrackRefitter"/>
@@ -28,12 +31,14 @@
 <use   name="TrackingTools/TransientTrack"/>
 <use   name="TrackingTools/TrajectoryState"/>
 <use   name="SimDataFormats/TrackingAnalysis"/>
+<use   name="SimDataFormats/CaloAnalysis"/>
+<use   name="SimDataFormats/Associations"/>
 <use   name="RecoEcal/EgammaCoreTools"/>
 <use   name="RecoEgamma/EgammaMCTools"/>
 <use   name="RecoMTD/Records"/>
 <use   name="RecoMTD/DetLayers"/>
 <use   name="PhysicsTools/UtilAlgos"/>
-<use   name="RecoLocalFastTime/FTLRecProducers"/>
+<!-- RecoLocalFastTime/FTLRecProducers has no library anymore (plugins only) -->
 <use   name="RecoLocalFastTime/FTLCommonAlgos"/>
 <use   name="ExternalTools/DynamicTTree"/>
 <use   name="MTDPhotonConversion/FTLAnalysis"/>

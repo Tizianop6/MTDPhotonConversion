@@ -45,7 +45,7 @@
 
 #include "Geometry/CommonTopologies/interface/Topology.h"
 #include "Geometry/Records/interface/MTDDigiGeometryRecord.h"
-#include "Geometry/CommonDetUnit/interface/MTDGeomDet.h"
+#include "Geometry/CommonTopologies/interface/MTDGeomDet.h"
 #include "Geometry/MTDGeometryBuilder/interface/MTDGeometry.h"
 #include "Geometry/MTDGeometryBuilder/interface/MTDGeomDetUnit.h"
 
@@ -69,6 +69,12 @@
 #include "SimDataFormats/CaloAnalysis/interface/MtdSimLayerCluster.h"
 #include "SimDataFormats/Associations/interface/MtdRecoClusterToSimLayerClusterAssociationMap.h"
 #include "SimDataFormats/Associations/interface/MtdSimLayerClusterToRecoClusterAssociationMap.h"
+// CMSSW_20 (MergedClusters): MTDTrackingRecHits are built from FTLMergedClusters,
+// so reco->sim matching goes through the merged-cluster association map
+#include "DataFormats/FTLRecHit/interface/FTLMergedClusterCollections.h"
+#include "SimDataFormats/CaloAnalysis/interface/MtdSimMergedCluster.h"
+#include "SimDataFormats/CaloAnalysis/interface/MtdSimMergedClusterFwd.h"
+#include "SimDataFormats/Associations/interface/MtdRecoMergedClusterToSimMergedClusterAssociationMap.h"
 
 #include "MTDPhotonConversion/FTLAnalysis/interface/MTDNeutralsTree_vectorized.h"
 
@@ -98,7 +104,7 @@ struct ConvertedPhoton {
     TrackingParticleRefVector genElectrons;
     reco::PFCandidateRef pfPhoton;
     MTDTrackingRecHit bestHit;
-    MtdSimLayerClusterRef bestHit_simMatch;
+    MtdSimMergedClusterRef bestHit_simMatch;
 
     float drMatch = 1e6;
     float drMatch_PF = 1e6;
@@ -210,8 +216,8 @@ private:
     edm::Handle<reco::TPToSimCollectionMtd> tp2SimAssociationMapHandle_;
     edm::EDGetTokenT<reco::TPToSimCollectionMtd> tp2SimAssociationMapToken_;
 
-    edm::Handle<MtdRecoClusterToSimLayerClusterAssociationMap> r2sAssociationMapHandle_;
-    edm::EDGetTokenT<MtdRecoClusterToSimLayerClusterAssociationMap> r2sAssociationMapToken_;
+    edm::Handle<MtdRecoMergedClusterToSimMergedClusterAssociationMap> r2sAssociationMapHandle_;
+    edm::EDGetTokenT<MtdRecoMergedClusterToSimMergedClusterAssociationMap> r2sAssociationMapToken_;
 
     //---PF
     edm::Handle<reco::PFCandidateCollection> pfCandidatesHandle_;
@@ -250,7 +256,7 @@ myMTDNeutralsAnalyzer::myMTDNeutralsAnalyzer(const edm::ParameterSet& pSet):
     clustersBTLToken_ = consumes<FTLClusterCollection>(pSet.getUntrackedParameter<edm::InputTag>("clustersBTLTag"));
     clustersETLToken_ = consumes<FTLClusterCollection>(pSet.getUntrackedParameter<edm::InputTag>("clustersETLTag"));
     tp2SimAssociationMapToken_ = consumes<reco::TPToSimCollectionMtd>(pSet.getUntrackedParameter<edm::InputTag>("tp2SimAssociationMapTag"));
-    r2sAssociationMapToken_ = consumes<MtdRecoClusterToSimLayerClusterAssociationMap>(pSet.getUntrackedParameter<edm::InputTag>("r2sAssociationMapTag"));
+    r2sAssociationMapToken_ = consumes<MtdRecoMergedClusterToSimMergedClusterAssociationMap>(pSet.getUntrackedParameter<edm::InputTag>("r2sAssociationMapTag"));
     pfCandidatesToken_ = consumes<reco::PFCandidateCollection>(pSet.getUntrackedParameter<edm::InputTag>("pfCandidatesTag"));
     genXYZToken_ = consumes<genXYZ>(pSet.getUntrackedParameter<edm::InputTag>("genXYZTag"));
     genT0Token_ = consumes<float>(pSet.getUntrackedParameter<edm::InputTag>("genT0Tag"));
@@ -314,7 +320,7 @@ void myMTDNeutralsAnalyzer::analyze(edm::Event const& iEvent, edm::EventSetup co
     //---MTD clusters
     // iEvent.getByToken(clustersBTLToken_, clustersBTLHandle_);
     // auto clustersBTL = *clustersBTLHandle_.product();
-    auto btlRecCluHandle = makeValid(iEvent.getHandle(clustersBTLToken_));
+    // auto btlRecCluHandle = makeValid(iEvent.getHandle(clustersBTLToken_)); // not needed anymore in CMSSW_20 (ref taken from the rechit)
 
     // iEvent.getByToken(clustersETLToken_, clustersETLHandle_);
     // auto clustersETL = *clustersETLHandle_.product();
@@ -485,16 +491,16 @@ void myMTDNeutralsAnalyzer::analyze(edm::Event const& iEvent, edm::EventSetup co
     // ------- 4. match MTD reco hit to its SIM hit
     for(auto& cp : convertedPhotons){
         if(cp.drMatch < 1e6){ //if RECO hit match found
-            const auto& hitCluster = cp.bestHit.mtdCluster();
-            if (hitCluster.size() != 0){
-                auto recoClusterRef = edmNew::makeRefTo(btlRecCluHandle, &hitCluster); //NB: BTL only here
+            // CMSSW_20: the rechit points to an FTLMergedCluster; take its Ref directly
+            const auto recoClusterRef = cp.bestHit.omniCluster().cluster_mtd();
+            if (recoClusterRef.isNonnull() && recoClusterRef->size() != 0){
                 // auto recoClusterRef = edmNew::makeRefTo(clustersBTLHandle_, &hitCluster); //NB: BTL only here; to be eventually extended
                         
                 // use association map
                 auto itp = r2sAssociationMapHandle_->equal_range(recoClusterRef);
 
                 if (itp.first != itp.second) {
-                    const auto& simCluster = (*itp.first).second; //NB: returns a VECTOR of MtdSimLayerCluster refs 
+                    const auto& simCluster = (*itp.first).second; //NB: returns a VECTOR of MtdSimMergedCluster refs 
                     if(simCluster.size() > 0)
                         cp.bestHit_simMatch = simCluster[0]; // ASSUMPTION: assume only 1 sim cluster per reco cluster
                 }
@@ -582,7 +588,7 @@ void myMTDNeutralsAnalyzer::analyze(edm::Event const& iEvent, edm::EventSetup co
                     if(genericDet == nullptr) continue;
 
                     cluster_t.push_back(simCluster->simLCTime());
-                    cluster_type.push_back(simCluster->trackIdOffset());
+                    cluster_type.push_back(simCluster->hitProdType()); // trackIdOffset() renamed to hitProdType()
                     
                     LocalPoint simClusLocalPos = simCluster->simLCPos();
                     const auto& simClusGlobalPos = genericDet->toGlobal(simClusLocalPos);
@@ -729,18 +735,18 @@ void myMTDNeutralsAnalyzer::analyze(edm::Event const& iEvent, edm::EventSetup co
 
             // repeat for sim hit matched to MTD hit
             if(!cp.bestHit_simMatch.isNull()){
-                float simClusEnergy = convertUnitsTo(0.001_MeV, cp.bestHit_simMatch->simLCEnergy()); // GeV --> MeV                    
+                float simClusEnergy = convertUnitsTo(0.001_MeV, cp.bestHit_simMatch->simEnergy()); // GeV --> MeV
                 outTree_.MTDHitSim_energy->push_back(simClusEnergy);
-                outTree_.MTDHitSim_clusType->push_back(cp.bestHit_simMatch->trackIdOffset());
+                outTree_.MTDHitSim_clusType->push_back(cp.bestHit_simMatch->hitProdType());
                 
-                outTree_.MTDHitSim_time->push_back(cp.bestHit_simMatch->simLCTime());
+                outTree_.MTDHitSim_time->push_back(cp.bestHit_simMatch->simTime());
                 
-                BTLDetId cluId = cp.bestHit_simMatch->detIds_and_rows()[0].first;
+                BTLDetId cluId = cp.bestHit_simMatch->simDetId();
                 DetId geoId = cluId.geographicalId(MTDTopologyMode::crysLayoutFromTopoMode(topology->getMTDTopologyMode()));
                 const MTDGeomDet* genericDet = geom->idToDet(geoId);
                 
                 if(genericDet == nullptr) continue;
-                LocalPoint simClusLocalPos = cp.bestHit_simMatch->simLCPos();
+                LocalPoint simClusLocalPos = cp.bestHit_simMatch->simPos();
                 const auto& simClusGlobalPos = genericDet->toGlobal(simClusLocalPos);
     
                 outTree_.MTDHitSim_rho->push_back(simClusGlobalPos.perp());
