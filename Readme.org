@@ -1,10 +1,10 @@
 * Precision Timing Studies
 
 ** Setup
-   usual stuff:
-   : cmsrel CMSSW_15_1_0_pre2
-   : cd CMSSW_15_1_0_pre2/src
+   usual stuff, but new repo:
+   : cmsrel CMSSW_20_1_0_pre6
+   : cd CMSSW_20_1_0_pre6/src
    : cmsenv
    : git cms-init
    FTL repo:
-   : git clone https://github.com/noepalm/MTDPhotonConversion.git
+   : git clone --branch CMSSW_20_MergedClusters https://github.com/Tizianop6/MTDPhotonConversion.git
